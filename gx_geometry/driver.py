@@ -1,5 +1,3 @@
-import numpy as np
-
 try:
     import desc.io
     from desc.equilibrium import Equilibrium
@@ -51,7 +49,7 @@ def create_eik_from_vmec(
     nz_big = max(1001, nz * 3)
     vmec = Vmec(filename)
     fl1 = vmec_fieldline_from_center(vmec, s, theta0, zeta0, poloidal_turns, nz_big)
-    add_gx_definitions(fl1, sigma_Bxy)
+    fl1 = add_gx_definitions(fl1, sigma_Bxy)
     fl2 = cut_field_line(fl1, **params)
     fl3 = uniform_arclength(fl2)
     fl4 = resample(fl3, nz)
@@ -69,6 +67,7 @@ def create_eik_from_desc(
     poloidal_turns=1,
     sigma_Bxy=-1.0,
     eik_filename="eik.out",
+    write_output=True,
     **params,
 ):
     r"""Driver to create an eik file that GX can read from a desc .h5 output file.
@@ -81,6 +80,7 @@ def create_eik_from_desc(
         poloidal_turns: Number of poloidal turns to cover in the parallel direction.
         sigma_Bxy: (1 / |B|^2) \vec{B} \cdot \nabla x \times \nabla y, usually -1.
         eik_filename: Name of the eik file to save.
+        write_output: Set False to disable file IO for JAX-traceable usage.
         params: (optional) dictionary of parameters from GX input file, for specifying where to cut the field line in z.
 
     Returns:
@@ -99,11 +99,12 @@ def create_eik_from_desc(
         poloidal_turns = 3*npol_min
     nz_big = max(1001, nz * 3)
     fl1 = desc_fieldline_from_center(eq, s, theta0, zeta0, poloidal_turns, nz_big)
-    add_gx_definitions(fl1, sigma_Bxy)
+    fl1 = add_gx_definitions(fl1, sigma_Bxy)
     fl2 = cut_field_line(fl1, **params)
     fl3 = uniform_arclength(fl2)
     fl4 = resample(fl3, nz)
-    write_eik(fl4, eik_filename)
+    if write_output and eik_filename is not None:
+        write_eik(fl4, eik_filename)
 
     return fl4
 
@@ -117,6 +118,7 @@ def create_eik_from_desc_given_length(
     length=None,
     sigma_Bxy=-1.0,
     eik_filename="eik.out",
+    write_output=True,
 ):
     r"""Driver to create an eik file that GX can read from a desc .h5 output file.
 
@@ -128,6 +130,7 @@ def create_eik_from_desc_given_length(
         length: Desired length of the field line, divided by L_reference.
         sigma_Bxy: (1 / |B|^2) \vec{B} \cdot \nabla x \times \nabla y, usually -1.
         eik_filename: Name of the eik file to save.
+        write_output: Set False to disable file IO for JAX-traceable usage.
 
     Returns:
         fl: A Struct containing the field line data.
@@ -143,8 +146,9 @@ def create_eik_from_desc_given_length(
     nz_big = max(1001, nz * 3)
     fl1 = desc_fieldline_specified_length(eq, s, theta0, zeta0, nz_big, length)
     fl2 = uniform_arclength(fl1)
-    add_gx_definitions(fl2, sigma_Bxy)
+    fl2 = add_gx_definitions(fl2, sigma_Bxy)
     fl3 = resample(fl2, nz)
-    write_eik(fl3, eik_filename)
+    if write_output and eik_filename is not None:
+        write_eik(fl3, eik_filename)
 
     return fl3
